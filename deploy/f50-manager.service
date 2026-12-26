@@ -1,0 +1,19 @@
+[Unit]
+Description=F50 Manager
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/f50-manager -auth /etc/f50-manager/manager.auth -listen 127.0.0.1:8090
+Environment=GOMEMLIMIT=24MiB
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+TemporaryFileSystem=/tmp:size=96M,mode=1777
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=12
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

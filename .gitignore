@@ -1,0 +1,17 @@
+.tools/
+.local/
+bin/
+web/node_modules/
+web/dist/
+*.auth
+*.log
+*.dpapi
+*.pem
+*.key
+.env
+.env.*
+scripts/tr3000-preview.ps1
+samples.csv
+*.previous
+*.tar.gz
+*.zip

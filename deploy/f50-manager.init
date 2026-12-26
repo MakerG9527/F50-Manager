@@ -1,0 +1,20 @@
+#!/bin/sh /etc/rc.common
+START=96
+STOP=10
+USE_PROCD=1
+start_service() {
+ local extra="" native=""
+ if [ -f /etc/f50-manager/extra-listen ]; then
+  extra=$(cat /etc/f50-manager/extra-listen)
+ fi
+ if [ -f /etc/f50-manager/native-host ]; then
+  native=$(cat /etc/f50-manager/native-host)
+ fi
+ procd_open_instance
+ procd_set_param command /usr/bin/f50-manager -auth /etc/f50-manager/manager.auth -listen 127.0.0.1:8090
+ procd_set_param env GOMEMLIMIT=24MiB "F50_EXTRA_LISTEN=$extra" "F50_NATIVE_HOST=$native"
+ procd_set_param respawn 3600 5 5
+ procd_set_param stderr 1
+ procd_set_param term_timeout 12
+ procd_close_instance
+}
