@@ -31,6 +31,7 @@ type Volume = { Root: string; Label: string; Total: number; Free: number };
 type Entry = { Name: string; Version: string; Size: number; Dir: boolean };
 type Status = {
   nativeHost?: string;
+  smsEntry?: boolean;
   online: boolean;
   mock: boolean;
   deletion: boolean;
@@ -49,6 +50,7 @@ type Status = {
   };
 };
 const nav = ["设备概览", "文件管理", "传输任务"];
+const signingIn = ref(location.hash === "#files");
 const dark = ref(localStorage.theme === "dark"),
   password = ref(""),
   state = ref<Status>(),
@@ -141,8 +143,15 @@ async function login() {
   await refresh();
 }
 onMounted(async () => {
+  const entry = location.hash;
+  if (entry === "#files" || entry === "#gl-expired")
+    history.replaceState(null, "", location.pathname);
   await run(refresh);
+  signingIn.value = false;
+  if (state.value && entry === "#files") page.value = 1;
   if (error.value.trim() === "请重新登录") error.value = "";
+  if (!state.value && entry === "#gl-expired")
+    error.value = "后台登录已失效，请重新登录路由器或使用独立密码。";
   setInterval(() => {
     if (state.value && !busy.value && !document.hidden)
       run(async () => {
@@ -272,10 +281,19 @@ const native = computed(() => {
   url.port = "8088";
   return url;
 });
+const sms = computed(() => {
+  const url = state.value?.smsEntry
+    ? new URL("/index.html", location.href)
+    : new URL(native.value.href);
+  if (state.value?.smsEntry) url.port = "8091";
+  url.hash = "smslist";
+  return url.href;
+});
 </script>
 <template>
   <div class="shell" :class="{ dark }">
-    <form v-if="!state" @submit.prevent="run(login)">
+    <p v-if="signingIn">正在验证路由器登录状态…</p>
+    <form v-else-if="!state" @submit.prevent="run(login)">
       <div class="brand">
         <span><Router /></span> F50 Manager
       </div>
@@ -308,10 +326,10 @@ const native = computed(() => {
             />{{ title }}
           </button>
         </nav>
-        <a :href="native.href" target="_blank" rel="noreferrer"
+        <a :href="sms" target="_blank" rel="noreferrer"
           ><MessageSquare />原生短信后台 <ExternalLink
         /></a>
-        <div class="foot"><Usb /> USB · MTP <small>v0.1.0</small></div>
+        <div class="foot"><Usb /> USB · MTP <small>v0.2.0</small></div>
       </aside>
       <main>
         <header>
@@ -544,7 +562,7 @@ const native = computed(() => {
         </article>
         <a
           class="mobile"
-          :href="native.href.replace('index.html', 'mobile.html')"
+          :href="state?.smsEntry ? sms : native.href.replace('index.html', 'mobile.html')"
           target="_blank"
           rel="noreferrer"
           >原生短信后台 <ExternalLink

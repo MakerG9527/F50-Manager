@@ -99,7 +99,7 @@ func volumes(s string) ([]Volume, error) {
 		if label == "" {
 			label = fields["description"]
 		}
-		if strings.Trim(label, "* ") == "" {
+		if strings.Trim(label, "*? ") == "" {
 			label = root
 			if strings.HasPrefix(fields["type"], "3 ") {
 				label = "内部共享存储"
@@ -132,7 +132,8 @@ func (g *Photo) Probe(ctx context.Context) (Device, error) {
 }
 
 var fileLine = regexp.MustCompile("^FILENAME='(.*)'( .*)?$")
-var fileSize = regexp.MustCompile(" FILESIZE=([0-9]+)( |$)")
+// gPhoto2 2.5.28 pads small sizes with spaces.
+var fileSize = regexp.MustCompile(" FILESIZE= *([0-9]+)( |$)")
 
 func parseList(p, folders, files string) ([]Item, error) {
 	items := []Item{}

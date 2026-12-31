@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -17,6 +18,7 @@ import (
 )
 
 type server struct {
+	sms        map[string][]netip.Prefix
 	nativeHost string
 	auth       auth
 	driver     storage.Driver
@@ -98,7 +100,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if local, ok := ctx.Value(http.LocalAddrContextKey).(*net.TCPAddr); ok && !local.IP.IsLoopback() {
 			native = s.nativeHost
 		}
-		reply(w, map[string]any{"online": e == nil, "device": d, "mock": s.mock, "readonly": s.readonly, "deletion": s.del, "limit": storage.Limit, "metrics": metrics(), "nativeHost": native})
+		reply(w, map[string]any{"online": e == nil, "device": d, "mock": s.mock, "readonly": s.readonly, "deletion": s.del, "limit": storage.Limit, "metrics": metrics(), "nativeHost": native, "smsEntry": s.smsAvailable(r)})
 		return
 	}
 	fail := func() { http.Error(w, "设备不可用或操作失败，请刷新目录核实结果", 503) }

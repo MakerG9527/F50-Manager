@@ -28,6 +28,8 @@ func main() {
 	path := flag.String("auth", "manager.auth", "credential file")
 	initPW := flag.Bool("init", false, "create credentials from stdin")
 	shortPW := flag.Bool("init-short", false, "explicitly create a credential from 8+ characters on stdin")
+	gl := flag.Bool("gl-sso", false, "enable local GL.iNet admin sign-in")
+	smsConfig := flag.String("sms-config", "", "optional SMS proxy config")
 	flag.Parse()
 	if *initPW || *shortPW {
 		if e := createCredential(*path, os.Stdin, *shortPW); e != nil {
@@ -63,10 +65,15 @@ func main() {
 	api.nativeHost = *native
 	dist, _ := fs.Sub(assets, "web/dist")
 	mux := http.NewServeMux()
+	if *gl {
+		api.auth.verifyGL = checkGL
+		mux.HandleFunc("/gl-login", api.auth.glLogin)
+	}
 	mux.Handle("/", http.FileServerFS(dist))
 	mux.Handle("/api/", http.NewCrossOriginProtection().Handler(api))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	api.sms = startSMS(ctx, *smsConfig, listeners[1:])
 	srv := http.Server{Addr: *addr, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 3 * time.Minute, WriteTimeout: 4 * time.Minute, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, BaseContext: func(net.Listener) context.Context { return ctx }, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")

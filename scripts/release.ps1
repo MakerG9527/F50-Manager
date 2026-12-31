@@ -3,7 +3,9 @@ param([switch]$Offline)
 $ErrorActionPreference='Stop'
 Push-Location "$PSScriptRoot/.."
 try {
- $version='v0.1.0'
+ $version='v0.2.0'
+ node deploy/gl-menu/test.mjs
+ if($LASTEXITCODE){throw 'Menu tests failed'}
  & ./scripts/build.ps1 -Offline:$Offline
  & ./scripts/smoke.ps1
  & ./scripts/build.ps1 -Offline -Arm64

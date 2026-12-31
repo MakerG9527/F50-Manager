@@ -12,6 +12,8 @@ start_service() {
  fi
  procd_open_instance
  procd_set_param command /usr/bin/f50-manager -auth /etc/f50-manager/manager.auth -listen 127.0.0.1:8090
+ [ ! -f /etc/f50-manager/gl-sso ] || procd_append_param command -gl-sso
+ [ ! -f /etc/f50-manager/sms.conf ] || procd_append_param command -sms-config /etc/f50-manager/sms.conf
  procd_set_param env GOMEMLIMIT=24MiB "F50_EXTRA_LISTEN=$extra" "F50_NATIVE_HOST=$native"
  procd_set_param respawn 3600 5 5
  procd_set_param stderr 1

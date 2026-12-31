@@ -24,6 +24,23 @@ func TestDiscovery(t *testing.T) {
 		}
 	}
 }
+func TestPhotoPaddedSize(t *testing.T) {
+	const line = "FILENAME='/store_00010001/sample.bin' PERMS=rd FILESIZE="
+	for raw, want := range map[string]int64{" 4096": 4096, "    0": 0, " 123KB": -1, " -1": -1, " ": -1} {
+		got, err := parseList("/store_00010001", "", line+raw+" FILETYPE=application/x-unknown FILEMTIME=123\n")
+		if err != nil || len(got) != 1 || got[0].Size != want {
+			t.Fatalf("%q: %v %v", raw, got, err)
+		}
+	}
+	if _, err := parseList("/store_00010001", "", line+" 99999999999999999999"); err == nil {
+		t.Fatal("accepted overflowing size")
+	}
+	v, err := volumes("[Storage 0]\ndescription=????????\nbasedir=/store_00010001\ntype=3 Fixed RAM\ntotalcapacity=100 KB\nfree=1 KB")
+	if err != nil || len(v) != 1 || v[0].Label != "内部共享存储" {
+		t.Fatal(v, err)
+	}
+}
+
 func TestParse(t *testing.T) {
 	unicodeItems, unicodeErr := parseList("/store_00010001/资料", "", "FILENAME='/store_00010001/资料/恢复 check.bin' PERMS=rd FILESIZE=65536 FILETYPE=application/octet-stream FILEMTIME=123\n")
 	if unicodeErr != nil || len(unicodeItems) != 1 || unicodeItems[0].Name != "恢复 check.bin" || unicodeItems[0].Size != 65536 {

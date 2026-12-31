@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
@@ -17,6 +16,8 @@ import (
 )
 
 type auth struct {
+	verifyGL      func(*http.Request, string) bool
+	binding       [32]byte
 	secret        []byte
 	mu            sync.Mutex
 	token         string
@@ -84,11 +85,7 @@ func (a *auth) allow(w http.ResponseWriter, r *http.Request) bool {
 			http.Error(w, "密码错误", 401)
 			return false
 		}
-		buf := make([]byte, 32)
-		rand.Read(buf)
-		a.token = hex.EncodeToString(buf)
-		a.expires = time.Now().Add(8 * time.Hour)
-		http.SetCookie(w, &http.Cookie{Name: "f50", Value: a.token, Path: "/api/", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
+		a.issue(w, r, [32]byte{})
 		w.WriteHeader(204)
 		return false
 	}
@@ -98,6 +95,13 @@ func (a *auth) allow(w http.ResponseWriter, r *http.Request) bool {
 	if e != nil || a.token == "" || time.Now().After(a.expires) || subtle.ConstantTimeCompare([]byte(a.token), []byte(c.Value)) != 1 {
 		http.Error(w, "请重新登录", 401)
 		return false
+	}
+	if a.binding != [32]byte{} {
+		sid := glCookie(r)
+		if sid == "" || sha256.Sum256([]byte(sid)) != a.binding || !a.verifyGL(r, sid) {
+			http.Error(w, "请重新登录", 401)
+			return false
+		}
 	}
 	if r.URL.Path == "/api/logout" {
 		a.token = ""

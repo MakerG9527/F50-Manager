@@ -2,7 +2,7 @@
 
 **把中兴 ZTE F50 的内置存储和 TF 卡放进同一个中文文件管理器。** 将 F50 通过 USB 连接到 OpenWrt 路由器或 Linux 主机后，就能用手机或电脑浏览、上传和下载文件。无需修改 F50 固件或获取 Root 权限。
 
-[下载 v0.1.0](https://github.com/MakerG9527/F50-Manager/releases/tag/v0.1.0) · [硬件实测](HARDWARE.md) · [架构与 API](ARCHITECTURE.md) · [版本记录](CHANGELOG.md) · [MIT](LICENSE)
+[下载 v0.2.0](https://github.com/MakerG9527/F50-Manager/releases/tag/v0.2.0) · [硬件实测](HARDWARE.md) · [架构与 API](ARCHITECTURE.md) · [版本记录](CHANGELOG.md) · [MIT](LICENSE)
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
@@ -11,19 +11,25 @@
 | 从手机、局域网或 WireGuard 访问 | [连接管理器](#连接管理器) |
 | 自行编译或贡献代码 | [源码构建](#源码构建) |
 
+## v0.2.0 新增 GL.iNet 后台集成
+
+在 GL-MT3600BE 4.9.2 上，可将「F50 管理」加入原厂侧栏。点击「文件管理」复用路由器管理员登录状态。点击「查看短信」后，首次通过中兴认证即可进入收件箱。「原生后台」继续使用原有入口。
+
+这些功能默认关闭。请先阅读 [菜单、单点登录和短信入口配置](deploy/gl-menu/README.md)。ARM64 包含菜单文件，不含 gPhoto2。该机原厂 gPhoto2 2.5.26 缺少 `--parsable`，实测替代方案见 [硬件记录](HARDWARE.md)。从 v0.1.0 升级时，`upgrade` 只替换程序。如需新功能，需将新版 procd 脚本的两个可选开关合并到原有启动脚本，保留自定义 PATH。
+
 ## 功能与边界
 
 - **设备概览**　显示 USB 在线状态、协商速率、存储容量、主机负载及内存使用。前台每 30 秒自动刷新。
 - **文件管理**　浏览双卷、搜索当前目录、创建文件夹、上传和下载。支持中文与空格文件名、移动端导航和深色模式。
 - **传输反馈**　显示最近一次任务的浏览器侧速度和进度，区分上传完成与等待 MTP 写入。取消后请刷新核实设备上的文件。
 - **部署**　Go 内嵌 Vue 3 前端，不依赖 CDN。主机需要 gPhoto2 和 USB 驱动，无需 Node.js、Python 或 Docker。
-- **原生后台**　提供桌面版和手机版快捷入口。短信仍由 F50 原生页面处理，管理器不读取短信正文、验证码或运营商数据。
+- **原生后台**　提供桌面版和手机版快捷入口。短信由 F50 原生页面处理。可选的 8091 代理会转发登录和短信流量，不主动查询或记录密码、短信正文和验证码。仅在可信网络使用。
 
 > 单文件上传和下载上限均为 **16 MiB**，只处理带扩展名的文件。写入限每个卷根下的 `F50-Manager/` 目录，不覆盖同名文件，每卷保留至少 1 GiB。删除默认关闭。请先备份重要数据。
 
 ## Windows 模拟体验
 
-从 [Releases](https://github.com/MakerG9527/F50-Manager/releases) 下载并解压 `f50-manager-v0.1.0-windows-amd64.zip`。在解压目录打开 PowerShell，运行：
+从 [Releases](https://github.com/MakerG9527/F50-Manager/releases) 下载并解压 `f50-manager-v0.2.0-windows-amd64.zip`。在解压目录打开 PowerShell，运行：
 
 ```powershell
 .\scripts\mock.ps1
@@ -50,13 +56,13 @@ gphoto2 --auto-detect
 
 ### 2. 校验并安装
 
-下载 `f50-manager-v0.1.0-linux-arm64.tar.gz` 和同版本的 `SHA256SUMS`。在可信的私有目录中核对外部摘要后解压。首次安装需要 root、交互式终端以及可写的系统分区。
+下载 `f50-manager-v0.2.0-linux-arm64.tar.gz` 和同版本的 `SHA256SUMS`。在可信的私有目录中核对外部摘要后解压。首次安装需要 root、交互式终端以及可写的系统分区。
 
 ```sh
-grep '  f50-manager-v0.1.0-linux-arm64.tar.gz$' SHA256SUMS | sha256sum -c -
+grep '  f50-manager-v0.2.0-linux-arm64.tar.gz$' SHA256SUMS | sha256sum -c -
 mkdir -m 700 f50-release
 cd f50-release
-tar -xzf ../f50-manager-v0.1.0-linux-arm64.tar.gz
+tar -xzf ../f50-manager-v0.2.0-linux-arm64.tar.gz
 sha256sum -c SHA256SUMS
 sh deploy/manage.sh install
 ```
